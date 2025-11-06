@@ -1,0 +1,43 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgres
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://charts.bitnami.com/bitnami
+    chart: postgresql
+    targetRevision: 15.1.0
+    helm:
+      values: |
+        auth:
+          postgresPassword: postgres123
+          database: mlflow
+        primary:
+          persistence:
+            enabled: false
+          securityContext:
+            enabled: false
+          containerSecurityContext:
+            enabled: false
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "200m"
+        service:
+          type: ClusterIP
+          ports:
+            postgresql: 5432
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mlflow
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true

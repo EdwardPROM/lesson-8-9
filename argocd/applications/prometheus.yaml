@@ -1,0 +1,48 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prometheus
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: prometheus
+    targetRevision: 25.8.2
+    helm:
+      values: |
+        server:
+          persistentVolume:
+            enabled: false
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "200m"
+        pushgateway:
+          enabled: false  # We are not deploying Pushgateway here
+        alertmanager:
+          enabled: false
+        nodeExporter:
+          enabled: false
+        kubeStateMetrics:
+          enabled: false
+        serverFiles:
+          prometheus.yml:
+            scrape_configs:
+            - job_name: 'pushgateway'
+              static_configs:
+              - targets: ['pushgateway-prometheus-pushgateway.monitoring.svc.cluster.local:9091']
+              scrape_interval: 5s
+              metrics_path: /metrics
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
